@@ -1,16 +1,20 @@
 from fastapi import FastAPI
-import math
+from pydantic import BaseModel
+import numpy as np
 
 app = FastAPI()
 
+class Sale(BaseModel):
+    date: str
+    quantity: int
+
+class PredictRequest(BaseModel):
+    product_id: str
+    sales: list[Sale]
+
 @app.post("/predict")
-def predict(data: dict):
-    avg_7 = data["avg_7"]
-    avg_14 = data["avg_14"]
-
-    daily_prediction = (0.6 * avg_7) + (0.4 * avg_14)
-    predicted_demand = math.ceil(daily_prediction * 7)
-
-    return {
-        "predicted_demand": predicted_demand
-    }
+def predict(req: PredictRequest):
+    quantities = [s.quantity for s in req.sales]
+    avg = np.mean(quantities) if quantities else 0
+    predicted = round(avg * 7)  # next 7 days
+    return {"predicted_demand": predicted}
